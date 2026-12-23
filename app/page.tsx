@@ -163,16 +163,16 @@ setAuthor(data.author);
         {/* Today's Quote */}
 <section className="mb-6 rounded-2xl bg-indigo-600 p-6 text-white shadow-sm">
   <p className="mb-3 text-sm font-semibold text-indigo-200">
-    TODAY'S MESSAGE
+    TODAY&apos;S MESSAGE
   </p>
 
   {quoteLoading ? (
     <p className="text-sm">名言を読み込み中...</p>
   ) : (
     <>
-      <p className="text-lg font-semibold leading-relaxed">
-        "{quote}"
-      </p>
+    <p className="text-lg font-semibold leading-relaxed">
+  &quot;{quote}&quot;
+</p>
       <p className="mt-3 text-right text-sm text-indigo-200">
         — {author}
       </p>
