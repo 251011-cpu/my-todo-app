@@ -19,56 +19,71 @@ export default function Home() {
   const [dueDate, setDueDate] = useState("");
   const [priority, setPriority] = useState<Task["priority"]>("中");
   const [filter, setFilter] = useState<Filter>("すべて");
-  const [quote, setQuote] = useState("");
-  const [author, setAuthor] = useState("");
-  const [quoteLoading, setQuoteLoading] = useState(true);
+
+  const [weather, setWeather] = useState("");
+  const [temperature, setTemperature] = useState<number | null>(null);
+  const [weatherLoading, setWeatherLoading] = useState(true);
+
   useEffect(() => {
-  async function fetchQuote() {
-    try {
-      const response = await fetch(
-        "https://dummyjson.com/quotes/random"
-      );
+    async function fetchWeather(latitude: number, longitude: number) {
+      try {
+        const response = await fetch(
+          `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code&timezone=auto`
+        );
 
-      if (!response.ok) {
-        throw new Error("名言の取得に失敗しました");
+        if (!response.ok) {
+          throw new Error("天気の取得に失敗しました");
+        }
+
+        const data = await response.json();
+
+        const weatherCodes: Record<number, string> = {
+          0: "快晴 ☀️",
+          1: "晴れ 🌤️",
+          2: "一部くもり ⛅",
+          3: "くもり ☁️",
+          45: "霧 🌫️",
+          48: "霧 🌫️",
+          51: "霧雨 🌦️",
+          53: "霧雨 🌦️",
+          55: "霧雨 🌧️",
+          61: "小雨 🌧️",
+          63: "雨 🌧️",
+          65: "大雨 ☔",
+          71: "小雪 ❄️",
+          73: "雪 ❄️",
+          75: "大雪 ⛄",
+          80: "にわか雨 🌦️",
+          81: "にわか雨 🌧️",
+          82: "強いにわか雨 ☔",
+          95: "雷雨 ⚡",
+        };
+
+        setWeather(
+          weatherCodes[data.current.weather_code] ?? "天気情報なし"
+        );
+        setTemperature(data.current.temperature_2m);
+      } catch (error) {
+        console.error(error);
+        setWeather("天気を取得できませんでした");
+      } finally {
+        setWeatherLoading(false);
       }
-
-      const data = await response.json();
-
-      // 英語の名言を日本語に翻訳する
-const params = new URLSearchParams({
-  q: data.quote,
-  langpair: "en|ja",
-});
-
-const translationResponse = await fetch(
-  `https://api.mymemory.translated.net/get?${params.toString()}`
-);
-
-if (!translationResponse.ok) {
-  throw new Error("翻訳に失敗しました");
-}
-
-const translationData = await translationResponse.json();
-
-if (translationData.responseStatus === 200) {
-  setQuote(translationData.responseData.translatedText);
-} else {
-  setQuote(data.quote);
-}
-
-setAuthor(data.author);
-    } catch (error) {
-      console.error(error);
-      setQuote("今日も一歩ずつ進んでいこう！");
-      setAuthor("My Tasks");
-    } finally {
-      setQuoteLoading(false);
     }
-  }
 
-  fetchQuote();
-}, []);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        fetchWeather(
+          position.coords.latitude,
+          position.coords.longitude
+        );
+      },
+      () => {
+        setWeather("位置情報を取得できませんでした");
+        setWeatherLoading(false);
+      }
+    );
+  }, []);
 
   const completedCount = tasks.filter((task) => task.completed).length;
   const remainingCount = tasks.length - completedCount;
@@ -160,25 +175,27 @@ setAuthor(data.author);
           </p>
         </header>
 
-        {/* Today's Quote */}
-<section className="mb-6 rounded-2xl bg-indigo-600 p-6 text-white shadow-sm">
-  <p className="mb-3 text-sm font-semibold text-indigo-200">
-    TODAY&apos;S MESSAGE
-  </p>
+        {/* Today's Weather */}
+        <section className="mb-6 rounded-2xl bg-sky-600 p-6 text-white shadow-sm">
+          <p className="mb-3 text-sm font-semibold text-sky-200">
+            TODAY&apos;S WEATHER
+          </p>
 
-  {quoteLoading ? (
-    <p className="text-sm">名言を読み込み中...</p>
-  ) : (
-    <>
-    <p className="text-lg font-semibold leading-relaxed">
-  &quot;{quote}&quot;
-</p>
-      <p className="mt-3 text-right text-sm text-indigo-200">
-        — {author}
-      </p>
-    </>
-  )}
-</section>
+          {weatherLoading ? (
+            <p className="text-sm">天気を読み込み中...</p>
+          ) : (
+            <>
+              <p className="text-2xl font-bold">
+                {weather}
+              </p>
+              {temperature !== null && (
+                <p className="mt-2 text-lg">
+                  現在の気温：{temperature}℃
+                </p>
+              )}
+            </>
+          )}
+        </section>
 
         {/* Progress */}
         <section className="mb-6 rounded-2xl bg-white p-6 shadow-sm">
